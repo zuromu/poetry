@@ -1490,6 +1490,20 @@ def test_add_latest_should_strip_out_invalid_pep508_path(
     assert spy.call_args_list[0].args[1] == "foo"
 
 
+def test_add_latest_with_marker_should_strip_out_invalid_pep508_path(
+    tester: CommandTester, repo: DummyRepository, mocker: MockerFixture
+) -> None:
+    spy = mocker.spy(RequirementsParser, "parse")
+    repo.add_package(get_package("foo", "1.1.2"))
+    tester.execute("\"foo@latest ; python_version >= '3.8'\"")
+
+    assert tester.status_code == 0
+    assert "Using version ^1.1.2 for foo" in tester.io.fetch_output()
+
+    assert spy.call_count == 1
+    assert spy.call_args_list[0].args[1] == "foo ; python_version >= '3.8'"
+
+
 @pytest.mark.parametrize("project_dependencies", [True, False])
 def test_add_latest_should_not_create_duplicate_keys(
     project_factory: ProjectFactory,
