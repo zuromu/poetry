@@ -6,6 +6,7 @@ import re
 
 from typing import TYPE_CHECKING
 from typing import Any
+from urllib.parse import urlsplit
 
 from cleo.io.null_io import NullIO
 from packaging.utils import NormalizedName
@@ -236,7 +237,7 @@ class Factory(BaseFactory):
 
         repository_class = LegacyRepository
 
-        if re.match(r".*\.(htm|html)$", url):
+        if re.match(r".*\.(htm|html)$", urlsplit(url).path, re.IGNORECASE):
             repository_class = SinglePageRepository
 
         return repository_class(
