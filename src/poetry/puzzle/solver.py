@@ -480,8 +480,26 @@ def merge_override_packages(
     all_packages: dict[
         Package, list[tuple[Package, TransitivePackageInfo, BaseMarker]]
     ] = {}
-    for override, o_packages in override_packages:
-        override_marker = get_override_marker(override, include_root_extras=False)
+    override_markers = [
+        get_override_marker(override, include_root_extras=False)
+        for override, _ in override_packages
+    ]
+    # Root extras are normally stripped from the merged markers because they are
+    # handled by the extras selection at installation time. If extras are the
+    # only thing that distinguishes the overrides, stripping them makes the
+    # results indistinguishable (e.g. two versions of a package that are both
+    # considered non-optional) so that both are installed. In that case keep the
+    # extras so that each result applies in its own environment only.
+    if len(set(override_markers)) == 1:
+        markers_with_extras = [
+            get_override_marker(override, include_root_extras=True)
+            for override, _ in override_packages
+        ]
+        if len(set(markers_with_extras)) > 1:
+            override_markers = markers_with_extras
+    for (_, o_packages), override_marker in zip(
+        override_packages, override_markers, strict=True
+    ):
         override_marker = simplify_marker(override_marker, python_constraint)
         for package, info in o_packages.items():
             for group, marker in info.markers.items():
