@@ -124,7 +124,6 @@ The add command adds required packages to your <comment>pyproject.toml</> and in
     ]
 
     def handle(self) -> int:
-        from poetry.core.constraints.version import parse_constraint
         from tomlrt import Array
         from tomlrt import Table
 
@@ -236,7 +235,7 @@ The add command adds required packages to your <comment>pyproject.toml</> and in
             if version is not None:
                 # Validate version constraint
                 assert isinstance(version, str)
-                parse_constraint(version)
+                self._validate_version_constraint(version)
 
             constraint = Table.inline()
             for key, value in _constraint.items():

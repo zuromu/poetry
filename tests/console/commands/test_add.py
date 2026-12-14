@@ -260,6 +260,19 @@ No changes were applied.
     assert content == pyproject2["tool"]["poetry"]
 
 
+def test_add_invalid_compatible_release_constraint(tester: CommandTester) -> None:
+    with pytest.raises(ValueError, match="Invalid version constraint: ~=0"):
+        tester.execute("cachy~=0")
+
+
+def test_add_compatible_release_constraint(tester: CommandTester) -> None:
+    tester.execute("cachy~=0.1.0")
+
+    assert tester.status_code == 0
+    assert isinstance(tester.command, InstallerCommand)
+    assert tester.command.installer.executor.installations_count == 1
+
+
 def test_add_equal_constraint(tester: CommandTester) -> None:
     tester.execute("cachy==0.1.0")
 

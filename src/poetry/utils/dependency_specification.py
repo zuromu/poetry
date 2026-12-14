@@ -29,6 +29,25 @@ BaseSpec = TypeVar("BaseSpec", DependencySpec, Table)
 GIT_URL_SCHEMES = {"git+http", "git+https", "git+ssh"}
 
 
+def validate_compatible_release(constraint: str) -> None:
+    """Reject PEP 440 compatible release clauses with a single release segment.
+
+    ``parse_constraint()`` is lenient and accepts ``~=1``, although PEP 440
+    requires at least two release segments for the ``~=`` operator.
+    """
+    from packaging.specifiers import InvalidSpecifier
+    from packaging.specifiers import Specifier
+
+    for version in re.findall(r"~=([^,|\s)]+)", constraint.split(";")[0]):
+        try:
+            Specifier(f"~={version}")
+        except InvalidSpecifier as e:
+            raise ValueError(
+                f"Invalid version constraint: ~={version} "
+                "(the '~=' operator requires at least two release segments)"
+            ) from e
+
+
 def dependency_to_specification(
     dependency: Dependency, specification: BaseSpec
 ) -> BaseSpec:
@@ -99,6 +118,9 @@ class RequirementsParser:
         if " ; " not in requirement and re.search(r"@[\^~!=<>\d]", requirement):
             # this is of the form package@<semver>, do not attempt to parse it
             return None
+
+        if "://" not in requirement:
+            validate_compatible_release(requirement)
 
         with contextlib.suppress(ValueError):
             dependency = Dependency.create_from_pep_508(requirement)

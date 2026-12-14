@@ -16,6 +16,7 @@ from tomlrt import Table
 from poetry.console.commands.command import Command
 from poetry.console.commands.env_command import EnvCommand
 from poetry.utils.dependency_specification import RequirementsParser
+from poetry.utils.dependency_specification import validate_compatible_release
 from poetry.utils.env.python import Python
 
 
@@ -557,6 +558,8 @@ The <c1>init</c1> command creates a basic <comment>pyproject.toml</> file in the
             parse_constraint(constraint)
         except ValueError as e:
             raise ValueError(f"Invalid version constraint: {constraint}") from e
+
+        validate_compatible_release(constraint)
 
         return constraint
 

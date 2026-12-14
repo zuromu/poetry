@@ -1065,6 +1065,7 @@ def test_validate_package_invalid(name: str) -> None:
         ("  ^1.0 ", "^1.0"),
         ("==1.2.3", "==1.2.3"),
         (">=1,<2", ">=1,<2"),
+        ("~=1.2", "~=1.2"),
         ("", None),
         (None, None),
         ("   ", None),
@@ -1083,6 +1084,7 @@ def test_validate_version_constraint_accepts_valid_inputs(
         "isort",
         "==1.,",
         "not-a-version",
+        "~=1",
     ],
 )
 def test_validate_version_constraint_rejects_invalid_inputs(invalid: str) -> None:
