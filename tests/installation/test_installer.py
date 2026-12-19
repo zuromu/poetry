@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import zipfile
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -1680,6 +1681,50 @@ def test_run_installs_with_local_file(
 
     assert locker.written_data == expected
     assert installer.executor.installations_count == 2
+
+
+def test_run_refresh_relocks_rebuilt_file_dependency(
+    installer: Installer,
+    locker: Locker,
+    repo: Repository,
+    package: ProjectPackage,
+    fixture_dir: FixtureDirGetter,
+    tmp_path: Path,
+) -> None:
+    root_dir = Path(__file__).parent.parent.parent
+    package.root_dir = root_dir
+    locker.set_lock_path(root_dir)
+    wheel = tmp_path / "demo-0.1.0-py2.py3-none-any.whl"
+    shutil.copy(fixture_dir("distributions/demo-0.1.0-py2.py3-none-any.whl"), wheel)
+    package.add_dependency(
+        Factory.create_dependency("demo", {"file": str(wheel)}, root_dir=root_dir)
+    )
+
+    repo.add_package(get_package("pendulum", "1.4.4"))
+
+    assert installer.run() == 0
+
+    def locked_hash(data: dict[str, Any]) -> str:
+        demo = next(p for p in data["package"] if p["name"] == "demo")
+        return demo["files"][0]["hash"]
+
+    hash_before = locked_hash(locker.written_data)
+
+    # Rebuild the wheel in place: same version, different content and hash.
+    rebuilt = tmp_path / "rebuilt.whl"
+    with zipfile.ZipFile(wheel) as src, zipfile.ZipFile(rebuilt, "w") as dst:
+        for item in src.infolist():
+            content = src.read(item.filename)
+            if item.filename == "demo/__init__.py":
+                content += b"\nREBUILT = True\n"
+            dst.writestr(item, content)
+    rebuilt.replace(wheel)
+
+    locker.locked(True)
+    installer.lock(update=False)
+    assert installer.run() == 0
+
+    assert locked_hash(locker.written_data) != hash_before
 
 
 def test_run_installs_wheel_with_no_requires_dist(
